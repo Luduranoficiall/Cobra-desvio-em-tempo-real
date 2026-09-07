@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Cobra Desvio</title>
+  <meta name="description" content="Cobra clássica em tempo real: desvie das paredes e do próprio rabo, coma pra crescer. Setas ou toque na tela. 100% em Lua, rodando via fengari.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <header class="topo">
+      <h1>Cobra Desvio</h1>
+      <p id="pontuacao" class="pontuacao">Pontuação: 0</p>
+    </header>
+
+    <main class="area-jogo">
+      <div id="tabuleiro" class="tabuleiro"></div>
+    </main>
+
+    <div class="controles">
+      <button id="btn-cima" class="botao botao-seta">↑</button>
+      <div class="linha-controles">
+        <button id="btn-esquerda" class="botao botao-seta">←</button>
+        <button id="btn-direita" class="botao botao-seta">→</button>
+      </div>
+      <button id="btn-baixo" class="botao botao-seta">↓</button>
+    </div>
+
+    <p class="instrucoes">Setas do teclado ou os botões acima. Não dá pra virar 180° de uma vez.</p>
+
+    <div id="tela-fim" class="tela-fim" hidden>
+      <div class="tela-fim-cartao">
+        <h2 id="fim-titulo"></h2>
+        <p id="fim-resumo"></p>
+        <button id="btn-reiniciar" class="botao botao-reiniciar">Jogar de novo</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="vendor/fengari-web.js"></script>
+  <script type="application/lua" src="logica/cobra.lua"></script>
+  <script type="application/lua" src="web/ui.lua"></script>
+</body>
+</html>
