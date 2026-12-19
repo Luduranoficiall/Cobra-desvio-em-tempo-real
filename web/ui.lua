@@ -17,6 +17,7 @@ local TAMANHO_CELULA = 22 -- px, precisa bater com --celula no styles.css
 
 local estado = nil
 local intervaloId = nil
+local aguardandoInicio = false
 
 local elTabuleiro = document:getElementById("tabuleiro")
 local elPontuacao = document:getElementById("pontuacao")
@@ -76,11 +77,25 @@ local function iniciarLoop()
   intervaloId = window:setInterval(tick, TICK_MS)
 end
 
+-- A cobra só começa a andar na primeira direção do jogador (tecla, botão
+-- ou deslize). Antes disso o tabuleiro fica parado, com tempo de ler as
+-- instruções — sem isso, quem abria a página batia na parede em ~1 segundo.
+local function comecarSePreciso()
+  if aguardandoInicio then
+    aguardandoInicio = false
+    iniciarLoop()
+  end
+end
+
 local function novoJogo()
   estado = Cobra.novoJogo(LARGURA, ALTURA, os.time())
+  if intervaloId then
+    window:clearInterval(intervaloId)
+    intervaloId = nil
+  end
+  aguardandoInicio = true
   elTelaFim:setAttribute("hidden", "")
   renderizar()
-  iniciarLoop()
 end
 
 elTabuleiro.style.gridTemplateColumns = "repeat(" .. LARGURA .. ", " .. TAMANHO_CELULA .. "px)"
@@ -98,6 +113,7 @@ local function aoTeclar(self, evento)
   if direcao then
     evento:preventDefault()
     estado = Cobra.definirDirecao(estado, direcao)
+    comecarSePreciso()
   end
 end
 window:addEventListener("keydown", aoTeclar)
@@ -106,6 +122,7 @@ local function ligarBotao(id, direcao)
   local el = document:getElementById(id)
   el:addEventListener("click", function(self, evento)
     estado = Cobra.definirDirecao(estado, direcao)
+    comecarSePreciso()
   end)
 end
 
@@ -113,6 +130,43 @@ ligarBotao("btn-cima", "cima")
 ligarBotao("btn-baixo", "baixo")
 ligarBotao("btn-esquerda", "esquerda")
 ligarBotao("btn-direita", "direita")
+
+-- Deslize (swipe) sobre o tabuleiro: mesma mudança de direção que a tecla
+-- e o botão produzem, só muda a origem do evento.
+local toqueInicioX, toqueInicioY = nil, nil
+
+elTabuleiro:addEventListener("touchstart", function(self, evento)
+  local toque = evento.touches and evento.touches[0]
+  if toque then
+    toqueInicioX, toqueInicioY = toque.clientX, toque.clientY
+  end
+end)
+
+elTabuleiro:addEventListener("touchend", function(self, evento)
+  if not toqueInicioX then
+    return
+  end
+  local toque = evento.changedTouches and evento.changedTouches[0]
+  if not toque then
+    toqueInicioX, toqueInicioY = nil, nil
+    return
+  end
+  local dx = toque.clientX - toqueInicioX
+  local dy = toque.clientY - toqueInicioY
+  toqueInicioX, toqueInicioY = nil, nil
+  if math.max(math.abs(dx), math.abs(dy)) < 24 then
+    return -- toque curto, não é deslize
+  end
+  evento:preventDefault()
+  local direcao
+  if math.abs(dx) > math.abs(dy) then
+    direcao = dx > 0 and "direita" or "esquerda"
+  else
+    direcao = dy > 0 and "baixo" or "cima"
+  end
+  estado = Cobra.definirDirecao(estado, direcao)
+  comecarSePreciso()
+end)
 
 document:getElementById("btn-reiniciar"):addEventListener("click", function(self, evento)
   novoJogo()
