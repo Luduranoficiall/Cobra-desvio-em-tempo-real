@@ -157,7 +157,9 @@ elTabuleiro:addEventListener("touchend", function(self, evento)
   if math.max(math.abs(dx), math.abs(dy)) < 24 then
     return -- toque curto, não é deslize
   end
-  evento:preventDefault()
+  if evento.cancelable then
+    evento:preventDefault()
+  end
   local direcao
   if math.abs(dx) > math.abs(dy) then
     direcao = dx > 0 and "direita" or "esquerda"
