@@ -10,10 +10,30 @@ local js = require "js"
 local document = js.global.document
 local window = js.global.window
 
-local LARGURA = 14
-local ALTURA = 14
-local TICK_MS = 150
-local TAMANHO_CELULA = 22 -- px, precisa bater com --celula no styles.css
+-- Níveis de dificuldade: mudam a velocidade da cobra (intervalo do tick)
+-- e o tamanho do tabuleiro. O Médio é exatamente o jogo que já estava no
+-- ar (tabuleiro 14x14, tick de 150 ms, célula de 22 px).
+local DIFICULDADES = {
+  facil = { rotulo = "Fácil", largura = 12, altura = 12, tick = 200, celula = 26 },
+  medio = { rotulo = "Médio", largura = 14, altura = 14, tick = 150, celula = 22 },
+  dificil = { rotulo = "Difícil", largura = 16, altura = 16, tick = 115, celula = 20 },
+  hard = { rotulo = "Hard", largura = 18, altura = 18, tick = 85, celula = 17 },
+}
+local CHAVE_DIFICULDADE = "cobraDesvioDificuldade"
+
+local dificuldadeAtual = "medio"
+do
+  local ok, salva = pcall(function()
+    return js.global.localStorage:getItem(CHAVE_DIFICULDADE)
+  end)
+  if ok and salva ~= nil and salva ~= js.null and DIFICULDADES[tostring(salva)] then
+    dificuldadeAtual = tostring(salva)
+  end
+end
+
+local function cfg()
+  return DIFICULDADES[dificuldadeAtual]
+end
 
 local estado = nil
 local intervaloId = nil
@@ -24,6 +44,25 @@ local elPontuacao = document:getElementById("pontuacao")
 local elTelaFim = document:getElementById("tela-fim")
 local elFimTitulo = document:getElementById("fim-titulo")
 local elFimResumo = document:getElementById("fim-resumo")
+local elDificuldadeInfo = document:getElementById("dificuldade-info")
+local botoesDificuldade = {}
+for _, nome in ipairs({ "facil", "medio", "dificil", "hard" }) do
+  botoesDificuldade[nome] = document:getElementById("dif-" .. nome)
+end
+
+local function atualizarInterfaceDificuldade()
+  local c = cfg()
+  for nome, botao in pairs(botoesDificuldade) do
+    if nome == dificuldadeAtual then
+      botao.classList:add("ativo")
+    else
+      botao.classList:remove("ativo")
+    end
+  end
+  elDificuldadeInfo.textContent = c.rotulo .. ": tabuleiro " .. c.largura .. "x" .. c.altura
+    .. ", um passo a cada " .. c.tick .. " ms. Fácil é menor e mais lento; "
+    .. "Difícil e Hard são maiores e bem mais rápidos."
+end
 
 local function classeDaCelula(x, y)
   local cabeca = estado.cobra[1]
@@ -60,7 +99,7 @@ local function renderizar()
       intervaloId = nil
     end
     elFimTitulo.textContent = estado.fase == "vitoria" and "Você encheu o tabuleiro! 🐍" or "Bateu!"
-    elFimResumo.textContent = "Pontuação final: " .. estado.pontuacao
+    elFimResumo.textContent = "Pontuação final: " .. estado.pontuacao .. " · Dificuldade: " .. cfg().rotulo
     elTelaFim:removeAttribute("hidden")
   end
 end
@@ -74,7 +113,7 @@ local function iniciarLoop()
   if intervaloId then
     window:clearInterval(intervaloId)
   end
-  intervaloId = window:setInterval(tick, TICK_MS)
+  intervaloId = window:setInterval(tick, cfg().tick)
 end
 
 -- A cobra só começa a andar na primeira direção do jogador (tecla, botão
@@ -88,18 +127,38 @@ local function comecarSePreciso()
 end
 
 local function novoJogo()
-  estado = Cobra.novoJogo(LARGURA, ALTURA, os.time())
+  local c = cfg()
+  estado = Cobra.novoJogo(c.largura, c.altura, os.time())
   if intervaloId then
     window:clearInterval(intervaloId)
     intervaloId = nil
   end
   aguardandoInicio = true
   elTelaFim:setAttribute("hidden", "")
+  elTabuleiro.style.gridTemplateColumns = "repeat(" .. c.largura .. ", " .. c.celula .. "px)"
+  elTabuleiro.style.gridTemplateRows = "repeat(" .. c.altura .. ", " .. c.celula .. "px)"
   renderizar()
 end
 
-elTabuleiro.style.gridTemplateColumns = "repeat(" .. LARGURA .. ", " .. TAMANHO_CELULA .. "px)"
-elTabuleiro.style.gridTemplateRows = "repeat(" .. ALTURA .. ", " .. TAMANHO_CELULA .. "px)"
+local function ligarBotaoDificuldade(nome)
+  botoesDificuldade[nome]:addEventListener("click", function(self, evento)
+    if dificuldadeAtual == nome then
+      return
+    end
+    dificuldadeAtual = nome
+    pcall(function()
+      js.global.localStorage:setItem(CHAVE_DIFICULDADE, nome)
+    end)
+    atualizarInterfaceDificuldade()
+    novoJogo()
+  end)
+end
+
+for nome in pairs(botoesDificuldade) do
+  ligarBotaoDificuldade(nome)
+end
+
+atualizarInterfaceDificuldade()
 
 local TECLA_PARA_DIRECAO = {
   ArrowUp = "cima",

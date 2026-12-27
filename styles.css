@@ -38,6 +38,42 @@ body {
   margin: 4px 0 12px;
 }
 
+.dificuldade {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.dificuldade-rotulo {
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.botao-dif {
+  border: 2px solid #1f4d1f;
+  border-radius: 8px;
+  background: #0a1a0a;
+  color: #7dff7d;
+  font-weight: 700;
+  font-size: 0.8rem;
+  padding: 7px 10px;
+  cursor: pointer;
+}
+
+.botao-dif.ativo {
+  background: #39ff39;
+  color: #050b05;
+}
+
+.dificuldade-info {
+  margin: 0 0 10px;
+  font-size: 0.78rem;
+  color: #4a7a4a;
+}
+
 .area-jogo {
   display: flex;
   justify-content: center;
